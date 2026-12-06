@@ -1,4 +1,4 @@
-# Employee Management API — Java 25, Jersey, Oracle, JWT and Azure VM CI/CD
+# Employee Management API — Java 21, Jersey, Oracle, JWT and Azure VM CI/CD
 
 A layered JAX-RS/Jersey WAR starter with Oracle JDBC/HikariCP, HK2 constructor injection, local username/password authentication, signed JWTs, role-based write restrictions, OpenAPI, Postman, CI security scanning, and a sample Azure Linux VM deployment pipeline.
 
@@ -24,7 +24,7 @@ Cross-cutting: HK2 dependency injection, JWT auth, ADMIN role check for writes, 
 
 ## Requirements
 
-- JDK 25
+- JDK 21
 - Maven 3.9+
 - Oracle Free / Oracle Database with a PDB reachable by the application
 - Git
@@ -112,7 +112,7 @@ The OpenAPI file is `openapi/openapi.yaml`. Open it in Swagger Editor or import 
 ## 8. GitHub Actions CI/CD
 
 The workflow `.github/workflows/ci-cd.yml` runs on pull requests and pushes to `main`:
-1. Java 25 setup + Maven cache
+1. Java 21 setup + Maven cache
 2. `mvn clean verify`
 3. OWASP Dependency-Check (fails on CVSS >= 7; first run may take several minutes)
 4. GitHub CodeQL
@@ -125,27 +125,6 @@ Create these in **Settings -> Secrets and variables -> Actions**:
 - `AZURE_VM_HOST`: public DNS/IP of the VM
 - `AZURE_VM_USER`: dedicated deploy account
 - `AZURE_VM_SSH_KEY`: private key corresponding to VM authorized key
-- `NVD_API_KEY`: The `build-test-scan` job failed in the OWASP dependency-check step. The workflow passed no NVD API key, and the NVD data update failed with `Invalid API Key, length of 0 too short…`, followed by `NoDataException: No documents exist` because there was no local data to fall back on.
-
-Changes (`.github/workflows/ci-cd.yml`)
-
-Key plumbing: a job-level `NVD_API_KEY` env is populated from `secrets.NVD_API_KEY` and passed to Maven as `-DnvdApiKey=$NVD_API_KEY`.
-Gating: the scan step runs only when the secret is set, so runs without the secret no longer fail.
-```
-env:
-  NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-...
-
-- name: Dependency vulnerability scan
-  if: ${{ env.NVD_API_KEY != '' }}
-  run: mvn -B org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7 -DnvdApiKey=$NVD_API_KEY
-  ```
-
- **Review notes**
-
-- A repository secret named `NVD_API_KEY` must be created. Free keys are available at <https://nvd.nist.gov/developers/request-an-api-key>. Until it exists, the CVE scan is silently skipped.
-- Secrets aren't passed to workflows triggered by fork PRs, so the scan is also skipped for those.
-- The env is job-level because a step's own env is not visible to its if condition.
 
 Never put SSH private keys, database passwords, JWT secrets or cloud credentials in workflow YAML. Restrict the GitHub environment `uat` with reviewers if your plan supports environment protection rules.
 
@@ -153,7 +132,7 @@ Never put SSH private keys, database passwords, JWT secrets or cloud credentials
 
 1. Provision Ubuntu 22.04/24.04 in Azure.
 2. Allow inbound SSH only from approved IPs; expose 80/443 via a reverse proxy. Avoid exposing Oracle 1521 publicly.
-3. Install Java 25, Tomcat 10.1, and monitoring agent. The bootstrap script is a starting point; package availability differs by Ubuntu image. On systems where `tomcat10` or `temurin-25-jdk` is not available in the configured apt repositories, use the vendor's supported repository/package or install a pinned distribution manually.
+3. Install Java 21, Tomcat 10.1, and monitoring agent. The bootstrap script is a starting point; package availability differs by Ubuntu image. On systems where `tomcat10` or `temurin-21-jdk` is not available in the configured apt repositories, use the vendor's supported repository/package or install a pinned distribution manually.
 4. Install the deploy script at `/usr/local/sbin/deploy-employee-management`.
 5. Configure the deploy account with SSH access and tightly scoped sudo permission for that script only.
 6. Configure Tomcat service environment with DB and JWT secrets, then restart Tomcat.
@@ -234,3 +213,7 @@ Before real employee data or public internet exposure:
 - **500 database error**: verify PDB service name, network access, grants, schema migration, credentials and Oracle listener.
 - **Tomcat fails to deploy WAR**: inspect `/var/log/tomcat10/catalina.out` or `journalctl -u tomcat10`.
 - **CI Dependency-Check timeout**: first run downloads vulnerability database; configure a cache/NVD API key if required by your org.
+
+## Jenkins CI/CD (structure based on the supplied reference)
+
+A Jenkins implementation matching the requested `jenkins/`, `pipelines/{dev,qa,prod}/`, `scripts/`, `docker/`, and `charts/` layout is included. Start with [`jenkins/README.md`](jenkins/README.md) for Jenkins installation, plugins, agent tools, credential IDs, Azure VM setup, job configuration, environment separation, monitoring and troubleshooting. The main entry point is `jenkins/Jenkinsfile`; shared stage logic is in `jenkins/pipeline.groovy`.

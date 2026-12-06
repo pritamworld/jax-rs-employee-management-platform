@@ -1,0 +1,5 @@
+// Configure a Jenkins Pipeline job with Script Path: pipelines/prod/Jenkinsfile.
+node('linux && java21 && docker') {
+    def common = load 'jenkins/pipeline.groovy'
+    common.run('prod')
+}

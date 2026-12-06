@@ -1,0 +1,12 @@
+replicaCount: 2
+image:
+  repository: ghcr.io/replace-org/employee-management
+  tag: latest
+  pullPolicy: IfNotPresent
+service:
+  type: ClusterIP
+  port: 8080
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits: {cpu: "1", memory: 1Gi}
+# Provide DB/JWT values through Kubernetes Secret references; never commit secrets here.

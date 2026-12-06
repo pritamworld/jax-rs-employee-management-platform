@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 30s
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+  - job_name: azure-vm-node-exporter
+    static_configs:
+      - targets: ['127.0.0.1:9100']
+# Add an approved JVM exporter / OpenTelemetry collector before configuring JVM metrics.

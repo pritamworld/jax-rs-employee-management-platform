@@ -1,0 +1,8 @@
+// Configure Script Path = jenkins/Jenkinsfile in a Jenkins Pipeline-from-SCM job.
+properties([parameters([
+    choice(name: 'TARGET_ENV', choices: ['dev', 'qa', 'prod'], description: 'Deployment target; prod requires manual approval')
+])])
+node('linux && java21 && docker') {
+    def common = load 'jenkins/pipeline.groovy'
+    common.run(params.TARGET_ENV ?: 'dev')
+}
