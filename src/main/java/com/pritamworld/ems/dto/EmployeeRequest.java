@@ -3,30 +3,16 @@ package com.pritamworld.ems.dto;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
-public class EmployeeRequest {
-  @NotBlank
-  @Size(max = 30)
-  public String employeeNumber;
+public record EmployeeRequest(
+    @NotBlank @Size(max = 30) String employeeNumber,
+    @NotBlank @Size(max = 100) String firstName,
+    @NotBlank @Size(max = 100) String lastName,
+    @NotBlank @Email @Size(max = 150) String email,
+    @Size(max = 100) String department,
+    @NotNull @DecimalMin("0.00") BigDecimal salary,
+    String status) {
 
-  @NotBlank
-  @Size(max = 100)
-  public String firstName;
-
-  @NotBlank
-  @Size(max = 100)
-  public String lastName;
-
-  @NotBlank
-  @Email
-  @Size(max = 150)
-  public String email;
-
-  @Size(max = 100)
-  public String department;
-
-  @NotNull
-  @DecimalMin("0.00")
-  public BigDecimal salary;
-
-  public String status = "ACTIVE";
+  public EmployeeRequest {
+    if (status == null) status = "ACTIVE";
+  }
 }

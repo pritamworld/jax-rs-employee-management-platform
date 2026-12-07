@@ -20,11 +20,9 @@ class EmployeeServiceImplTest {
 
   @Test
   void getsEmployee() {
-    Employee e = new Employee();
-    e.setEmployeeId(7L);
-    e.setFirstName("Ava");
+    Employee e = new Employee(7L, null, "Ava", null, null, null, null, null, null);
     when(repo.findById(7L)).thenReturn(Optional.of(e));
-    assertEquals("Ava", service.get(7L).getFirstName());
+    assertEquals("Ava", service.get(7L).firstName());
   }
 
   @Test

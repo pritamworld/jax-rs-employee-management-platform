@@ -5,6 +5,7 @@ import com.pritamworld.ems.model.Employee;
 import com.pritamworld.ems.repository.EmployeeRepository;
 import jakarta.inject.Inject;
 import java.util.List;
+import java.util.stream.Stream;
 
 public class EmployeeServiceImpl implements EmployeeService {
   private final EmployeeRepository repo;
@@ -17,10 +18,10 @@ public class EmployeeServiceImpl implements EmployeeService {
   @Override
   public Employee create(Employee e) {
     validate(e);
-    if (repo.emailExists(e.getEmail(), null))
+    if (repo.emailExists(e.email(), null))
       throw new IllegalStateException("Employee email already exists");
-    if (e.getStatus() == null || e.getStatus().isBlank()) e.setStatus("ACTIVE");
-    return repo.create(e);
+    boolean noStatus = e.status() == null || e.status().isBlank();
+    return repo.create(noStatus ? e.withStatus("ACTIVE") : e);
   }
 
   @Override
@@ -40,7 +41,7 @@ public class EmployeeServiceImpl implements EmployeeService {
   public Employee update(long id, Employee e) {
     get(id);
     validate(e);
-    if (repo.emailExists(e.getEmail(), id))
+    if (repo.emailExists(e.email(), id))
       throw new IllegalStateException("Employee email already exists");
     Employee updated = repo.update(id, e);
     if (updated == null) throw new EmployeeNotFoundException("Employee not found: " + id);
@@ -54,18 +55,15 @@ public class EmployeeServiceImpl implements EmployeeService {
 
   private void validate(Employee e) {
     if (e == null) throw new IllegalArgumentException("Request body is required");
-    if (blank(e.getEmployeeNumber())
-        || blank(e.getFirstName())
-        || blank(e.getLastName())
-        || blank(e.getEmail()))
+    if (Stream.of(e.employeeNumber(), e.firstName(), e.lastName(), e.email()).anyMatch(this::blank))
       throw new IllegalArgumentException(
           "employeeNumber, firstName, lastName and email are required");
-    if (!e.getEmail().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
+    if (!e.email().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"))
       throw new IllegalArgumentException("email format is invalid");
-    if (e.getSalary() == null || e.getSalary().signum() < 0)
+    if (e.salary() == null || e.salary().signum() < 0)
       throw new IllegalArgumentException("salary must be zero or greater");
-    if (e.getStatus() != null
-        && !List.of("ACTIVE", "INACTIVE").contains(e.getStatus().toUpperCase()))
+    if (e.status() != null
+        && !List.of("ACTIVE", "INACTIVE").contains(e.status().toUpperCase()))
       throw new IllegalArgumentException("status must be ACTIVE or INACTIVE");
   }
 

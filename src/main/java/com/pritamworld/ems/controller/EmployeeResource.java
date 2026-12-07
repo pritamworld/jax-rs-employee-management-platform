@@ -23,7 +23,7 @@ public class EmployeeResource {
   @POST
   public Response create(@Valid EmployeeRequest req, @Context UriInfo uri) {
     Employee created = service.create(toModel(req));
-    URI location = uri.getAbsolutePathBuilder().path(created.getEmployeeId().toString()).build();
+    URI location = uri.getAbsolutePathBuilder().path(created.employeeId().toString()).build();
     return Response.created(location).entity(created).build();
   }
 
@@ -54,14 +54,15 @@ public class EmployeeResource {
   }
 
   private Employee toModel(EmployeeRequest r) {
-    Employee e = new Employee();
-    e.setEmployeeNumber(r.employeeNumber);
-    e.setFirstName(r.firstName);
-    e.setLastName(r.lastName);
-    e.setEmail(r.email);
-    e.setDepartment(r.department);
-    e.setSalary(r.salary);
-    e.setStatus(r.status);
-    return e;
+    return new Employee(
+        null,
+        r.employeeNumber(),
+        r.firstName(),
+        r.lastName(),
+        r.email(),
+        r.department(),
+        r.status(),
+        r.salary(),
+        null);
   }
 }

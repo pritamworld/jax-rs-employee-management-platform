@@ -28,15 +28,21 @@ public final class EnvironmentConfig {
             if (value != null && !value.isBlank()) P.setProperty(key, value);
           });
       // Resolve simple ${ENV:default} placeholders in common properties.
-      for (String key : P.stringPropertyNames()) {
-        String value = P.getProperty(key);
-        if (value.startsWith("${") && value.endsWith("}")) {
-          String inner = value.substring(2, value.length() - 1);
-          String[] parts = inner.split(":", 2);
-          P.setProperty(
-              key, System.getenv().getOrDefault(parts[0], parts.length == 2 ? parts[1] : ""));
-        }
-      }
+      P.stringPropertyNames().stream()
+          .filter(
+              key -> {
+                String v = P.getProperty(key);
+                return v.startsWith("${") && v.endsWith("}");
+              })
+          .toList()
+          .forEach(
+              key -> {
+                String v = P.getProperty(key);
+                String[] parts = v.substring(2, v.length() - 1).split(":", 2);
+                P.setProperty(
+                    key,
+                    System.getenv().getOrDefault(parts[0], parts.length == 2 ? parts[1] : ""));
+              });
     } catch (IOException e) {
       throw new ExceptionInInitializerError(e);
     }

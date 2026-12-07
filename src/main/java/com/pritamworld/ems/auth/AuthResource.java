@@ -9,16 +9,9 @@ import java.util.Map;
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public class AuthResource {
-  public static class RegisterRequest {
-    public String username;
-    public String email;
-    public String password;
-  }
+  public record RegisterRequest(String username, String email, String password) {}
 
-  public static class LoginRequest {
-    public String username;
-    public String password;
-  }
+  public record LoginRequest(String username, String password) {}
 
   private final AuthService auth;
 
@@ -31,14 +24,14 @@ public class AuthResource {
   @Path("/register")
   public Response register(RegisterRequest r) {
     if (r == null) throw new IllegalArgumentException("Request body is required");
-    return Response.status(201).entity(auth.register(r.username, r.email, r.password)).build();
+    return Response.status(201).entity(auth.register(r.username(), r.email(), r.password())).build();
   }
 
   @POST
   @Path("/login")
   public Map<String, Object> login(LoginRequest r) {
     if (r == null) throw new IllegalArgumentException("Request body is required");
-    return auth.login(r.username, r.password);
+    return auth.login(r.username(), r.password());
   }
 
   @GET

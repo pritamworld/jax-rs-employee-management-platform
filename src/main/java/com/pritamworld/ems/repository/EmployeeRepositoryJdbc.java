@@ -24,9 +24,9 @@ public class EmployeeRepositoryJdbc implements EmployeeRepository {
       bind(p, e);
       p.executeUpdate();
       try (ResultSet r = p.getGeneratedKeys()) {
-        if (r.next()) e.setEmployeeId(r.getLong(1));
+        if (!r.next()) throw new SQLException("No generated employee id");
+        return findById(r.getLong(1)).orElseThrow();
       }
-      return findById(e.getEmployeeId()).orElseThrow();
     } catch (SQLException x) {
       throw translate(x);
     }
@@ -104,28 +104,27 @@ public class EmployeeRepositoryJdbc implements EmployeeRepository {
   }
 
   private void bind(PreparedStatement p, Employee e) throws SQLException {
-    p.setString(1, e.getEmployeeNumber());
-    p.setString(2, e.getFirstName());
-    p.setString(3, e.getLastName());
-    p.setString(4, e.getEmail());
-    p.setString(5, e.getDepartment());
-    p.setBigDecimal(6, e.getSalary());
-    p.setString(7, e.getStatus() == null || e.getStatus().isBlank() ? "ACTIVE" : e.getStatus());
+    p.setString(1, e.employeeNumber());
+    p.setString(2, e.firstName());
+    p.setString(3, e.lastName());
+    p.setString(4, e.email());
+    p.setString(5, e.department());
+    p.setBigDecimal(6, e.salary());
+    p.setString(7, e.status() == null || e.status().isBlank() ? "ACTIVE" : e.status());
   }
 
   private Employee map(ResultSet r) throws SQLException {
-    Employee e = new Employee();
-    e.setEmployeeId(r.getLong("employee_id"));
-    e.setEmployeeNumber(r.getString("employee_number"));
-    e.setFirstName(r.getString("first_name"));
-    e.setLastName(r.getString("last_name"));
-    e.setEmail(r.getString("email"));
-    e.setDepartment(r.getString("department"));
-    e.setSalary(r.getBigDecimal("salary"));
-    e.setStatus(r.getString("status"));
     Date d = r.getDate("hire_date");
-    if (d != null) e.setHireDate(d.toLocalDate());
-    return e;
+    return new Employee(
+        r.getLong("employee_id"),
+        r.getString("employee_number"),
+        r.getString("first_name"),
+        r.getString("last_name"),
+        r.getString("email"),
+        r.getString("department"),
+        r.getString("status"),
+        r.getBigDecimal("salary"),
+        d == null ? null : d.toLocalDate());
   }
 
   private RuntimeException translate(SQLException x) {
