@@ -1,5 +1,6 @@
 package com.pritamworld.ems.auth;
 
+import com.pritamworld.ems.util.QueryUtils;
 import jakarta.inject.Inject;
 import java.sql.*;
 import java.util.Optional;
@@ -16,8 +17,7 @@ public class AuthRepositoryJdbc implements AuthRepository {
   public Optional<User> findByUsername(String username) {
     try (Connection c = ds.getConnection();
         PreparedStatement p =
-            c.prepareStatement(
-                "SELECT user_id,username,email,password_hash,role,enabled FROM app_users WHERE LOWER(username)=LOWER(?)")) {
+            c.prepareStatement(QueryUtils.get("auth", "findByUsername"))) {
       p.setString(1, username);
       try (ResultSet r = p.executeQuery()) {
         if (!r.next()) return Optional.empty();
@@ -39,7 +39,7 @@ public class AuthRepositoryJdbc implements AuthRepository {
     try (Connection c = ds.getConnection();
         PreparedStatement p =
             c.prepareStatement(
-                "INSERT INTO app_users(username,email,password_hash,role,enabled) VALUES(?,?,?,?, 'Y')",
+                QueryUtils.get("auth", "createUser"),
                 new String[] {"USER_ID"})) {
       p.setString(1, username);
       p.setString(2, email);

@@ -1,12 +1,14 @@
 package com.pritamworld.ems.repository;
 
 import com.pritamworld.ems.model.Employee;
+import com.pritamworld.ems.util.QueryUtils;
 import jakarta.inject.Inject;
 import java.sql.*;
 import java.util.*;
 import javax.sql.DataSource;
 
 public class EmployeeRepositoryJdbc implements EmployeeRepository {
+  private static final String Q = "employee";
   private final DataSource ds;
 
   @Inject
@@ -16,8 +18,7 @@ public class EmployeeRepositoryJdbc implements EmployeeRepository {
 
   @Override
   public Employee create(Employee e) {
-    String sql =
-        "INSERT INTO employees(employee_number,first_name,last_name,email,department,salary,status) VALUES(?,?,?,?,?,?,?)";
+    String sql = QueryUtils.get(Q, "create");
     try (Connection c = ds.getConnection();
         PreparedStatement p = c.prepareStatement(sql, new String[] {"EMPLOYEE_ID"})) {
       bind(p, e);
@@ -34,7 +35,7 @@ public class EmployeeRepositoryJdbc implements EmployeeRepository {
   @Override
   public Optional<Employee> findById(long id) {
     try (Connection c = ds.getConnection();
-        PreparedStatement p = c.prepareStatement("SELECT * FROM employees WHERE employee_id=?")) {
+        PreparedStatement p = c.prepareStatement(QueryUtils.get(Q, "findById"))) {
       p.setLong(1, id);
       try (ResultSet r = p.executeQuery()) {
         return r.next() ? Optional.of(map(r)) : Optional.empty();
@@ -46,8 +47,7 @@ public class EmployeeRepositoryJdbc implements EmployeeRepository {
 
   @Override
   public List<Employee> findAll(int offset, int limit) {
-    String sql =
-        "SELECT * FROM (SELECT e.*, ROW_NUMBER() OVER (ORDER BY employee_id) rn FROM employees e) WHERE rn > ? AND rn <= ? ORDER BY rn";
+    String sql = QueryUtils.get(Q, "findAll");
     try (Connection c = ds.getConnection();
         PreparedStatement p = c.prepareStatement(sql)) {
       p.setInt(1, offset);
@@ -64,8 +64,7 @@ public class EmployeeRepositoryJdbc implements EmployeeRepository {
 
   @Override
   public Employee update(long id, Employee e) {
-    String sql =
-        "UPDATE employees SET employee_number=?,first_name=?,last_name=?,email=?,department=?,salary=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE employee_id=?";
+    String sql = QueryUtils.get(Q, "update");
     try (Connection c = ds.getConnection();
         PreparedStatement p = c.prepareStatement(sql)) {
       bind(p, e);
@@ -80,7 +79,7 @@ public class EmployeeRepositoryJdbc implements EmployeeRepository {
   @Override
   public boolean delete(long id) {
     try (Connection c = ds.getConnection();
-        PreparedStatement p = c.prepareStatement("DELETE FROM employees WHERE employee_id=?")) {
+        PreparedStatement p = c.prepareStatement(QueryUtils.get(Q, "delete"))) {
       p.setLong(1, id);
       return p.executeUpdate() == 1;
     } catch (SQLException x) {
@@ -91,9 +90,7 @@ public class EmployeeRepositoryJdbc implements EmployeeRepository {
   @Override
   public boolean emailExists(String email, Long excludingId) {
     String sql =
-        excludingId == null
-            ? "SELECT 1 FROM employees WHERE LOWER(email)=LOWER(?)"
-            : "SELECT 1 FROM employees WHERE LOWER(email)=LOWER(?) AND employee_id<>?";
+        QueryUtils.get(Q, excludingId == null ? "emailExists" : "emailExistsExcludingId");
     try (Connection c = ds.getConnection();
         PreparedStatement p = c.prepareStatement(sql)) {
       p.setString(1, email);
